@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Music Search</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .search-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-voice {
+            background: #e74c3c;
+            color: white;
+            min-width: 60px;
+        }
+
+        .btn-voice:hover {
+            background: #c0392b;
+        }
+
+        .btn-voice.listening {
+            background: #27ae60;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .search-options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .results-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .track-item, .artist-item, .album-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+            cursor: pointer;
+        }
+
+        .track-item:hover, .artist-item:hover, .album-item:hover {
+            background: #f5f5f5;
+        }
+
+        .track-image, .artist-image, .album-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #e0e0e0;
+        }
+
+        .track-info, .artist-info, .album-info {
+            flex: 1;
+        }
+
+        .track-title, .artist-name, .album-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .track-artist, .artist-genres, .album-artist {
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .track-meta, .album-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .play-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .play-btn:hover {
+            background: #5568d3;
+            transform: scale(1.1);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .history-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .history-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .history-item {
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: #e0e0e0;
+        }
+
+        #audioPlayer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1000;
+            min-width: 400px;
+        }
+
+        #audioPlayer.active {
+            display: block;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .player-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+
+        .player-text h3 {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .player-text p {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .track-item, .artist-item, .album-item {
+                flex-direction: column;
+            }
+
+            #audioPlayer {
+                min-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-music"></i> Voice Music Search</h1>
+            <p>Search for your favorite music using voice or text</p>
+        </header>
+
+        <div class="search-container">
+            <div id="voiceErrorNotice" style="display: none; background: #fff3cd; border: 1px solid #ffc107; padding: 10px; border-radius: 8px; margin-bottom: 15px; color: #856404;">
+                <strong>⚠️ Voice Search Unavailable:</strong> Unable to connect to speech recognition service. Please use text search below or check your internet connection.
+                <button onclick="document.getElementById('voiceErrorNotice').style.display='none'" style="float: right; background: none; border: none; cursor: pointer; font-size: 1.2rem;">&times;</button>
+            </div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search for songs, artists, or albums..." />
+                <button class="btn btn-voice" id="voiceBtn" title="Voice Search">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button class="btn btn-primary" id="searchBtn">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+
+            <div class="search-options">
+                <label>
+                    <input type="radio" name="searchType" value="general" checked />
+                    All
+                </label>
+                <label>
+                    <input type="radio" name="searchType" value="track" />
+                    Tracks
+                </label>
+                <label>
+                    <input type="radio" name="searchType" value="artist" />
+                    Artists
+                </label>
+                <label>
+                    <input type="radio" name="searchType" value="album" />
+                    Albums
+                </label>
+            </div>
+
+            <div class="history-container" id="historyContainer" style="display: none;">
+                <div class="history-title">Recent Searches</div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+
+        <div class="results-container">
+            <div class="tabs">
+                <button class="tab active" data-tab="tracks">Tracks</button>
+                <button class="tab" data-tab="artists">Artists</button>
+                <button class="tab" data-tab="albums">Albums</button>
+            </div>
+
+            <div id="tracksTab" class="tab-content active">
+                <div id="tracksResults"></div>
+            </div>
+
+            <div id="artistsTab" class="tab-content">
+                <div id="artistsResults"></div>
+            </div>
+
+            <div id="albumsTab" class="tab-content">
+                <div id="albumsResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="audioPlayer">
+        <div class="player-info">
+            <img id="playerImage" class="player-image" src="" alt="Album art">
+            <div class="player-text">
+                <h3 id="playerTitle">Track Title</h3>
+                <p id="playerArtist">Artist Name</p>
+            </div>
+            <button class="btn" onclick="closePlayer()" style="margin-left: auto;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <audio id="audioElement" controls></audio>
+    </div>
+
+    <script>
+        // Voice recognition setup
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = function() {
+                isListening = true;
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceBtn').innerHTML = '<i class="fas fa-stop"></i>';
+            };
+
+            recognition.onend = function() {
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').innerHTML = '<i class="fas fa-microphone"></i>';
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('searchInput').value = transcript;
+                performSearch(true);
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                
+                // Reset button state
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceBtn').innerHTML = '<i class="fas fa-microphone"></i>';
+                
+                // Better error messages
+                let errorMessage = '';
+                let showNotice = false;
+                
+                switch(event.error) {
+                    case 'network':
+                        errorMessage = '🌐 Network Error: Unable to connect to speech recognition service.\n\n' +
+                                     'This usually means:\n' +
+                                     '• Internet connection issue\n' +
+                                     '• DNS resolution problem\n' +
+                                     '• Firewall blocking Google services\n\n' +
+                                     'Please use text search instead.';
+                        showNotice = true;
+                        break;
+                    case 'not-allowed':
+                    case 'permission-denied':
+                        errorMessage = '🎤 Microphone access denied.\n\nPlease:\n1. Click the lock icon in address bar\n2. Allow microphone access\n3. Refresh the page';
+                        break;
+                    case 'no-speech':
+                        errorMessage = '🔇 No speech detected. Please try again and speak clearly.';
+                        break;
+                    case 'audio-capture':
+                        errorMessage = '🎤 Microphone not found. Please check if your microphone is connected.';
+                        break;
+                    case 'aborted':
+                        // Don't show alert for aborted (user stopped it)
+                        return;
+                    default:
+                        errorMessage = '⚠️ Voice recognition error: ' + event.error + '\n\nPlease try text search instead.';
+                        showNotice = true;
+                }
+                
+                // Show notice banner for network errors
+                if (showNotice) {
+                    document.getElementById('voiceErrorNotice').style.display = 'block';
+                }
+                
+                // Show alert for other errors
+                if (errorMessage && !showNotice) {
+                    alert(errorMessage);
+                }
+            };
+        } else {
+            document.getElementById('voiceBtn').disabled = true;
+            document.getElementById('voiceBtn').title = 'Voice recognition not supported';
+        }
+
+        // Event listeners
+        document.getElementById('voiceBtn').addEventListener('click', function() {
+            if (!recognition) {
+                alert('Voice recognition is not supported in your browser. Please use Chrome or Edge.');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        });
+
+        document.getElementById('searchBtn').addEventListener('click', function() {
+            performSearch(false);
+        });
+
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch(false);
+            }
+        });
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabName = this.getAttribute('data-tab');
+                
+                // Update active tab
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Update active content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabName + 'Tab').classList.add('active');
+            });
+        });
+
+        // Search function
+        async function performSearch(isVoice) {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) {
+                alert('Please enter a search query');
+                return;
+            }
+
+            const searchType = document.querySelector('input[name="searchType"]:checked').value;
+
+            // Show loading
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/search/?query=${encodeURIComponent(query)}&search_type=${searchType}&is_voice_search=${isVoice}`);
+                const data = await response.json();
+
+                displayResults(data);
+                loadSearchHistory();
+            } catch (error) {
+                console.error('Search error:', error);
+                showError('An error occurred while searching. Please try again.');
+            }
+        }
+
+        function showLoading() {
+            const loadingHTML = '<div class="loading"><i class="fas fa-spinner fa-spin fa-3x"></i><p>Searching...</p></div>';
+            document.getElementById('tracksResults').innerHTML = loadingHTML;
+            document.getElementById('artistsResults').innerHTML = loadingHTML;
+            document.getElementById('albumsResults').innerHTML = loadingHTML;
+        }
+
+        function showError(message) {
+            const errorHTML = `<div class="no-results"><i class="fas fa-exclamation-circle fa-3x"></i><p>${message}</p></div>`;
+            document.getElementById('tracksResults').innerHTML = errorHTML;
+            document.getElementById('artistsResults').innerHTML = errorHTML;
+            document.getElementById('albumsResults').innerHTML = errorHTML;
+        }
+
+        function displayResults(data) {
+            // Display tracks
+            if (data.tracks && data.tracks.length > 0) {
+                document.getElementById('tracksResults').innerHTML = data.tracks.map(track => `
+                    <div class="track-item">
+                        <img src="${track.album_image || 'https://via.placeholder.com/80'}" alt="${track.name}" class="track-image">
+                        <div class="track-info">
+                            <div class="track-title">${track.name}</div>
+                            <div class="track-artist">${track.artist_name}</div>
+                            <div class="track-meta">
+                                <span><i class="fas fa-compact-disc"></i> ${track.album_name || 'Unknown Album'}</span>
+                                <span><i class="fas fa-clock"></i> ${track.duration_formatted}</span>
+                                ${track.explicit ? '<span><i class="fas fa-exclamation-triangle"></i> Explicit</span>' : ''}
+                            </div>
+                        </div>
+                        ${track.preview_url ? `
+                            <button class="play-btn" onclick="playTrack('${track.preview_url}', '${track.name.replace(/'/g, "\\'")}', '${track.artist_name.replace(/'/g, "\\'")}', '${track.album_image || ''}')">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('tracksResults').innerHTML = '<div class="no-results">No tracks found</div>';
+            }
+
+            // Display artists
+            if (data.artists && data.artists.length > 0) {
+                document.getElementById('artistsResults').innerHTML = data.artists.map(artist => `
+                    <div class="artist-item">
+                        <img src="${artist.image_url || 'https://via.placeholder.com/80'}" alt="${artist.name}" class="artist-image">
+                        <div class="artist-info">
+                            <div class="artist-name">${artist.name}</div>
+                            <div class="artist-genres">${artist.genres.join(', ') || 'No genres listed'}</div>
+                            <div class="track-meta">
+                                <span><i class="fas fa-fire"></i> Popularity: ${artist.popularity}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('artistsResults').innerHTML = '<div class="no-results">No artists found</div>';
+            }
+
+            // Display albums
+            if (data.albums && data.albums.length > 0) {
+                document.getElementById('albumsResults').innerHTML = data.albums.map(album => `
+                    <div class="album-item">
+                        <img src="${album.image_url || 'https://via.placeholder.com/80'}" alt="${album.name}" class="album-image">
+                        <div class="album-info">
+                            <div class="album-title">${album.name}</div>
+                            <div class="album-artist">${album.artist_name}</div>
+                            <div class="album-meta">
+                                <span><i class="fas fa-calendar"></i> ${album.release_date || 'Unknown date'}</span>
+                                <span><i class="fas fa-music"></i> ${album.total_tracks} tracks</span>
+                                <span><i class="fas fa-tag"></i> ${album.album_type}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                document.getElementById('albumsResults').innerHTML = '<div class="no-results">No albums found</div>';
+            }
+        }
+
+        function playTrack(previewUrl, title, artist, imageUrl) {
+            const player = document.getElementById('audioPlayer');
+            const audioElement = document.getElementById('audioElement');
+            
+            document.getElementById('playerTitle').textContent = title;
+            document.getElementById('playerArtist').textContent = artist;
+            document.getElementById('playerImage').src = imageUrl || 'https://via.placeholder.com/60';
+            
+            audioElement.src = previewUrl;
+            audioElement.play();
+            
+            player.classList.add('active');
+        }
+
+        function closePlayer() {
+            const player = document.getElementById('audioPlayer');
+            const audioElement = document.getElementById('audioElement');
+            
+            audioElement.pause();
+            audioElement.src = '';
+            player.classList.remove('active');
+        }
+
+        async function loadSearchHistory() {
+            try {
+                const response = await fetch('/api/history/?limit=5');
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    document.getElementById('historyContainer').style.display = 'block';
+                    document.getElementById('historyList').innerHTML = data.map(item => `
+                        <div class="history-item" onclick="searchFromHistory('${item.query}')">
+                            <i class="fas fa-${item.is_voice_search ? 'microphone' : 'search'}"></i> ${item.query}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        function searchFromHistory(query) {
+            document.getElementById('searchInput').value = query;
+            performSearch(false);
+        }
+
+        // Load history on page load
+        window.addEventListener('load', loadSearchHistory);
+    </script>
+</body>
+</html>
